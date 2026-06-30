@@ -1,0 +1,1335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Branch Master Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap');
+
+  :root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --surface2: #1c2128;
+    --border: #30363d;
+    --accent: #2ea043;
+    --accent2: #388bfd;
+    --accent3: #f78166;
+    --accent4: #d2a8ff;
+    --accent5: #ffa657;
+    --text: #e6edf3;
+    --muted: #7d8590;
+    --card-bg: #161b22;
+    --red: #f85149;
+    --yellow: #e3b341;
+    --green: #3fb950;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  /* ── UPLOAD SCREEN ── */
+  #upload-screen {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+    background: radial-gradient(ellipse at 50% 0%, #1a2d1f 0%, var(--bg) 60%);
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 3rem;
+  }
+  .brand-icon {
+    width: 40px; height: 40px;
+    background: linear-gradient(135deg, var(--accent), #56d364);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+  }
+  .brand-name {
+    font-size: 1.4rem;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+  }
+  .brand-sub {
+    font-size: 0.75rem;
+    color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-top: 1px;
+  }
+
+  .upload-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 3rem;
+    max-width: 520px;
+    width: 100%;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .upload-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(46,160,67,0.04) 0%, transparent 60%);
+    pointer-events: none;
+  }
+
+  .upload-icon {
+    width: 72px; height: 72px;
+    background: rgba(46,160,67,0.12);
+    border: 1.5px dashed var(--accent);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 2rem;
+    margin: 0 auto 1.5rem;
+  }
+  .upload-title {
+    font-size: 1.5rem;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+    letter-spacing: -0.5px;
+  }
+  .upload-subtitle {
+    color: var(--muted);
+    margin-bottom: 2rem;
+    font-size: 0.9rem;
+  }
+
+  .drop-zone {
+    border: 1.5px dashed var(--border);
+    border-radius: 12px;
+    padding: 2rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+    background: rgba(255,255,255,0.02);
+  }
+  .drop-zone:hover, .drop-zone.dragging {
+    border-color: var(--accent);
+    background: rgba(46,160,67,0.06);
+  }
+  .drop-zone input[type=file] {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+    width: 100%;
+    height: 100%;
+  }
+  .drop-hint {
+    font-size: 0.85rem;
+    color: var(--muted);
+    margin-top: 0.5rem;
+  }
+  .drop-label {
+    font-weight: 600;
+    color: var(--accent);
+  }
+
+  .supported-tag {
+    display: inline-block;
+    font-size: 0.7rem;
+    font-family: 'JetBrains Mono', monospace;
+    background: rgba(46,160,67,0.15);
+    color: var(--accent);
+    padding: 2px 8px;
+    border-radius: 4px;
+    margin-top: 0.75rem;
+  }
+
+  .loading-bar {
+    height: 3px;
+    background: var(--border);
+    border-radius: 99px;
+    margin-top: 1.5rem;
+    overflow: hidden;
+    display: none;
+  }
+  .loading-bar-inner {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), #56d364, var(--accent2));
+    border-radius: 99px;
+    animation: loadslide 1.5s ease-in-out infinite;
+  }
+  @keyframes loadslide {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(300%); }
+  }
+
+  .features-row {
+    display: flex;
+    gap: 1rem;
+    margin-top: 2rem;
+  }
+  .feat {
+    flex: 1;
+    text-align: left;
+    padding: 1rem;
+    background: var(--surface2);
+    border-radius: 10px;
+    border: 1px solid var(--border);
+  }
+  .feat-icon { font-size: 1.2rem; margin-bottom: 0.4rem; }
+  .feat-label { font-size: 0.78rem; font-weight: 600; color: var(--text); }
+  .feat-desc { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+
+  /* ── DASHBOARD SCREEN ── */
+  #dashboard-screen { display: none; }
+
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(13,17,23,0.92);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.75rem 1.5rem;
+    gap: 1rem;
+  }
+  .topbar-left { display: flex; align-items: center; gap: 12px; }
+  .topbar-title { font-weight: 700; font-size: 1rem; }
+  .topbar-badge {
+    font-size: 0.7rem;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-family: 'JetBrains Mono', monospace;
+    background: rgba(46,160,67,0.15);
+    color: var(--accent);
+  }
+  .topbar-file {
+    font-size: 0.8rem;
+    color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .btn-reload {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 6px 14px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.8rem;
+    font-family: inherit;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.15s;
+  }
+  .btn-reload:hover { border-color: var(--accent2); color: var(--accent2); }
+
+  .tabs {
+    display: flex;
+    gap: 0;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 1.5rem;
+    overflow-x: auto;
+  }
+  .tab {
+    padding: 0.75rem 1.25rem;
+    font-size: 0.82rem;
+    font-weight: 500;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    color: var(--muted);
+    white-space: nowrap;
+    transition: all 0.15s;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--text); border-bottom-color: var(--accent); }
+
+  .dashboard-body {
+    padding: 1.5rem;
+    max-width: 1400px;
+    margin: 0 auto;
+  }
+
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* ── KPI STRIP ── */
+  .kpi-strip {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+  .kpi {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.2rem 1rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .kpi::after {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--kpi-color, var(--accent));
+  }
+  .kpi-val {
+    font-size: 2rem;
+    font-weight: 700;
+    font-family: 'JetBrains Mono', monospace;
+    line-height: 1;
+    color: var(--kpi-color, var(--text));
+  }
+  .kpi-label {
+    font-size: 0.72rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-top: 4px;
+    font-weight: 600;
+  }
+  .kpi-sub {
+    font-size: 0.75rem;
+    color: var(--muted);
+    margin-top: 6px;
+  }
+
+  /* ── GRID LAYOUTS ── */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem; margin-bottom: 1rem; }
+  .grid-13 { display: grid; grid-template-columns: 1fr 2fr; gap: 1rem; margin-bottom: 1rem; }
+  .grid-31 { display: grid; grid-template-columns: 2fr 1fr; gap: 1rem; margin-bottom: 1rem; }
+
+  .card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.25rem;
+    position: relative;
+  }
+  .card-title {
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--muted);
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .card-title-badge {
+    font-size: 0.68rem;
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: var(--surface2);
+    color: var(--muted);
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  canvas { width: 100% !important; }
+
+  /* ── TABLE ── */
+  .data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.8rem;
+  }
+  .data-table th {
+    text-align: left;
+    padding: 8px 10px;
+    background: var(--surface2);
+    color: var(--muted);
+    font-weight: 600;
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  .data-table td {
+    padding: 8px 10px;
+    border-bottom: 1px solid rgba(48,54,61,0.5);
+    color: var(--text);
+    vertical-align: middle;
+  }
+  .data-table tr:last-child td { border-bottom: none; }
+  .data-table tr:hover td { background: rgba(255,255,255,0.02); }
+
+  .table-wrap {
+    overflow: auto;
+    max-height: 400px;
+    border-radius: 8px;
+  }
+  .table-wrap::-webkit-scrollbar { width: 6px; height: 6px; }
+  .table-wrap::-webkit-scrollbar-track { background: transparent; }
+  .table-wrap::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  /* ── BADGES / PILLS ── */
+  .pill {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 99px;
+    font-size: 0.68rem;
+    font-weight: 600;
+  }
+  .pill-green { background: rgba(63,185,80,0.15); color: var(--green); }
+  .pill-red { background: rgba(248,81,73,0.15); color: var(--red); }
+  .pill-yellow { background: rgba(227,179,65,0.15); color: var(--yellow); }
+  .pill-blue { background: rgba(56,139,253,0.15); color: var(--accent2); }
+  .pill-purple { background: rgba(210,168,255,0.15); color: var(--accent4); }
+  .pill-gray { background: rgba(125,133,144,0.15); color: var(--muted); }
+
+  /* ── PROGRESS BARS ── */
+  .prog-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .prog-label { font-size: 0.75rem; color: var(--text); min-width: 100px; white-space: nowrap; }
+  .prog-bar { flex: 1; height: 6px; background: var(--surface2); border-radius: 99px; overflow: hidden; }
+  .prog-fill { height: 100%; border-radius: 99px; }
+  .prog-val { font-size: 0.72rem; color: var(--muted); min-width: 36px; text-align: right; font-family: 'JetBrains Mono', monospace; }
+
+  /* ── STATUS LEGEND ── */
+  .legend-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .legend-item { display: flex; align-items: center; gap: 8px; font-size: 0.75rem; }
+  .legend-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+  /* ── SEARCH / FILTER ── */
+  .search-bar {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 1rem;
+    flex-wrap: wrap;
+  }
+  .search-input {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 0.82rem;
+    flex: 1;
+    min-width: 200px;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .search-input:focus { border-color: var(--accent2); }
+  .search-input::placeholder { color: var(--muted); }
+  select.search-input { cursor: pointer; }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 900px) {
+    .grid-2, .grid-3, .grid-13, .grid-31 { grid-template-columns: 1fr; }
+    .kpi-strip { grid-template-columns: repeat(2, 1fr); }
+    .features-row { flex-direction: column; }
+    .dashboard-body { padding: 1rem; }
+  }
+  @media (max-width: 500px) {
+    .kpi-strip { grid-template-columns: 1fr 1fr; }
+    .upload-card { padding: 1.5rem; }
+  }
+
+  /* Section headers */
+  .section-header {
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--muted);
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 8px;
+    margin: 1.5rem 0 1rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .section-header::before {
+    content: '';
+    width: 3px;
+    height: 12px;
+    border-radius: 2px;
+    background: var(--accent);
+  }
+
+  /* Compliance bar */
+  .compliance-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid rgba(48,54,61,0.4);
+  }
+  .compliance-row:last-child { border-bottom: none; }
+  .comp-name { font-size: 0.8rem; font-weight: 600; min-width: 130px; }
+  .comp-bar { flex: 1; height: 8px; background: var(--surface2); border-radius: 99px; overflow: hidden; }
+  .comp-fill { height: 100%; border-radius: 99px; transition: width 0.8s ease; }
+  .comp-pct { font-size: 0.75rem; font-family: 'JetBrains Mono', monospace; min-width: 44px; text-align: right; }
+  .comp-counts { font-size: 0.7rem; color: var(--muted); min-width: 80px; text-align: right; }
+</style>
+</head>
+<body>
+
+<!-- ══════════════ UPLOAD SCREEN ══════════════ -->
+<div id="upload-screen">
+  <div class="brand">
+    <div class="brand-icon">🏢</div>
+    <div>
+      <div class="brand-name">BranchPulse</div>
+      <div class="brand-sub">Compliance Intelligence</div>
+    </div>
+  </div>
+
+  <div class="upload-card">
+    <div class="upload-icon">📊</div>
+    <h1 class="upload-title">Branch Master Dashboard</h1>
+    <p class="upload-subtitle">Upload your Branch Master Excel file to generate a live compliance and operations dashboard across all sheets.</p>
+
+    <div class="drop-zone" id="drop-zone">
+      <input type="file" id="file-input" accept=".xlsx,.xls">
+      <div style="font-size: 1.8rem; margin-bottom: 8px;">⬆️</div>
+      <div><span class="drop-label">Click to browse</span> or drag & drop your file</div>
+      <div class="drop-hint">Reads all sheets: Summary · Active Branches · New Proposed · Shifted · Closed · Virtual</div>
+      <div class="supported-tag">.xlsx &nbsp;·&nbsp; .xls</div>
+    </div>
+
+    <div class="loading-bar" id="loading-bar">
+      <div class="loading-bar-inner"></div>
+    </div>
+
+    <div class="features-row">
+      <div class="feat">
+        <div class="feat-icon">🗂️</div>
+        <div class="feat-label">6 Sheets</div>
+        <div class="feat-desc">Full multi-sheet analysis</div>
+      </div>
+      <div class="feat">
+        <div class="feat-icon">📋</div>
+        <div class="feat-label">Compliance</div>
+        <div class="feat-desc">License & registration status</div>
+      </div>
+      <div class="feat">
+        <div class="feat-icon">📍</div>
+        <div class="feat-label">Regions</div>
+        <div class="feat-desc">State & division breakdown</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ DASHBOARD SCREEN ══════════════ -->
+<div id="dashboard-screen">
+  <div class="topbar">
+    <div class="topbar-left">
+      <div class="brand-icon" style="width:32px;height:32px;font-size:16px;">🏢</div>
+      <div>
+        <div class="topbar-title">BranchPulse</div>
+      </div>
+      <div class="topbar-badge" id="topbar-date"></div>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;">
+      <span class="topbar-file" id="topbar-filename"></span>
+      <button class="btn-reload" onclick="resetDashboard()">⬆️ New File</button>
+    </div>
+  </div>
+
+  <div class="tabs" id="tabs-nav">
+    <div class="tab active" onclick="switchTab(0)">📊 Overview</div>
+    <div class="tab" onclick="switchTab(1)">🏢 Active Branches</div>
+    <div class="tab" onclick="switchTab(2)">✅ Compliance</div>
+    <div class="tab" onclick="switchTab(3)">📦 Changes</div>
+    <div class="tab" onclick="switchTab(4)">🔗 Virtual & Child</div>
+  </div>
+
+  <div class="dashboard-body">
+
+    <!-- ═══ TAB 0: OVERVIEW ═══ -->
+    <div class="tab-panel active" id="panel-0">
+      <div class="kpi-strip" id="kpi-strip"></div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">Branches by Division</div>
+          <canvas id="chart-division" height="220"></canvas>
+        </div>
+        <div class="card">
+          <div class="card-title">Branches by Type</div>
+          <canvas id="chart-type" height="220"></canvas>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">Region Distribution</div>
+          <canvas id="chart-region" height="220"></canvas>
+        </div>
+        <div class="card">
+          <div class="card-title">Top States by Branch Count</div>
+          <canvas id="chart-states" height="220"></canvas>
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <div class="card">
+          <div class="card-title">Compliance Summary</div>
+          <div id="compliance-summary"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Branch Lifecycle</div>
+          <canvas id="chart-lifecycle" height="180"></canvas>
+        </div>
+        <div class="card">
+          <div class="card-title">Closure Reasons (Closed Sheet)</div>
+          <canvas id="chart-closures" height="180"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ TAB 1: ACTIVE BRANCHES ═══ -->
+    <div class="tab-panel" id="panel-1">
+      <div class="section-header">Active Branch Register</div>
+      <div class="search-bar">
+        <input type="text" class="search-input" id="branch-search" placeholder="🔍  Search by code, state, division, city…" oninput="filterBranchTable()">
+        <select class="search-input" id="branch-division" onchange="filterBranchTable()">
+          <option value="">All Divisions</option>
+        </select>
+        <select class="search-input" id="branch-region" onchange="filterBranchTable()">
+          <option value="">All Regions</option>
+        </select>
+        <select class="search-input" id="branch-type" onchange="filterBranchTable()">
+          <option value="">All Types</option>
+        </select>
+      </div>
+      <div class="card">
+        <div class="card-title">
+          <span>Branch Register</span>
+          <span class="card-title-badge" id="branch-count-badge">0 records</span>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table" id="branch-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Code</th>
+                <th>Ramco Code</th>
+                <th>Division</th>
+                <th>State</th>
+                <th>Region</th>
+                <th>Type</th>
+                <th>Form A&B</th>
+                <th>S&CE Status</th>
+                <th>TL Status</th>
+                <th>CLRA-RC</th>
+                <th>CLRA Licence</th>
+                <th>Opened</th>
+              </tr>
+            </thead>
+            <tbody id="branch-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ TAB 2: COMPLIANCE ═══ -->
+    <div class="tab-panel" id="panel-2">
+      <div class="section-header">Registration & License Compliance</div>
+
+      <div class="kpi-strip" id="compliance-kpis"></div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">S&CE Registration Status</div>
+          <canvas id="chart-sce" height="220"></canvas>
+        </div>
+        <div class="card">
+          <div class="card-title">Trade License (TL) Status</div>
+          <canvas id="chart-tl" height="220"></canvas>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">CLRA – RC Status</div>
+          <canvas id="chart-clra-rc" height="220"></canvas>
+        </div>
+        <div class="card">
+          <div class="card-title">CLRA – Licence Status</div>
+          <canvas id="chart-clra-lic" height="220"></canvas>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Compliance Scorecard (from Summary Sheet)</div>
+        <div id="compliance-scorecard"></div>
+      </div>
+    </div>
+
+    <!-- ═══ TAB 3: CHANGES ═══ -->
+    <div class="tab-panel" id="panel-3">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">New Proposed Branches</div>
+          <div id="new-proposed-content"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Shifted Branches</div>
+          <div id="shifted-content"></div>
+        </div>
+      </div>
+
+      <div class="section-header">Closed Branches</div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">Closure by Reason</div>
+          <canvas id="chart-close-reason" height="200"></canvas>
+        </div>
+        <div class="card">
+          <div class="card-title">Closure by Division</div>
+          <canvas id="chart-close-div" height="200"></canvas>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:1rem;">
+        <div class="card-title">Closed Branches Detail</div>
+        <div class="table-wrap">
+          <table class="data-table" id="closed-table">
+            <thead>
+              <tr>
+                <th>Reason</th>
+                <th>WEF Date</th>
+                <th>Division</th>
+                <th>State</th>
+                <th>Region</th>
+                <th>Ramco Code</th>
+                <th>Opened</th>
+              </tr>
+            </thead>
+            <tbody id="closed-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══ TAB 4: VIRTUAL & CHILD ═══ -->
+    <div class="tab-panel" id="panel-4">
+      <div class="section-header">Virtual Codes & Child Branches</div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">Category Breakdown</div>
+          <canvas id="chart-virtual" height="220"></canvas>
+        </div>
+        <div class="card">
+          <div class="card-title">Total Records Mapped</div>
+          <div id="virtual-stats"></div>
+        </div>
+      </div>
+      <div class="card" style="margin-top:1rem;">
+        <div class="card-title">Full Virtual & Child Register</div>
+        <div class="table-wrap">
+          <table class="data-table" id="virtual-table">
+            <thead>
+              <tr>
+                <th>Code</th>
+                <th>Total Records</th>
+                <th>Category</th>
+                <th>Mapped To</th>
+                <th>Note</th>
+              </tr>
+            </thead>
+            <tbody id="virtual-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /dashboard-body -->
+</div><!-- /dashboard-screen -->
+
+<script>
+// ════════════════════════════════════════════
+// GLOBALS
+// ════════════════════════════════════════════
+let charts = {};
+let allBranches = [];
+let allBranchesFiltered = [];
+
+const COLORS = {
+  green: '#3fb950', red: '#f85149', yellow: '#e3b341',
+  blue: '#388bfd', purple: '#d2a8ff', orange: '#ffa657',
+  teal: '#56d364', pink: '#ff7b72', cyan: '#79c0ff',
+  gray: '#7d8590'
+};
+
+const PALETTE = [
+  '#3fb950','#388bfd','#ffa657','#d2a8ff',
+  '#f78166','#56d364','#79c0ff','#e3b341',
+  '#ff7b72','#7d8590','#2ea043','#1f6feb'
+];
+
+function statusPill(s) {
+  if (!s || s === 'NaN') return `<span class="pill pill-gray">—</span>`;
+  const su = String(s).trim().toLowerCase();
+  if (['available'].includes(su)) return `<span class="pill pill-green">${s}</span>`;
+  if (['ntr','ntr ','need to renew'].includes(su)) return `<span class="pill pill-yellow">${s}</span>`;
+  if (['ntf','need to apply fresh'].includes(su)) return `<span class="pill pill-red">${s}</span>`;
+  if (['not applicable','not applicable '].includes(su)) return `<span class="pill pill-gray">${s}</span>`;
+  if (['apr','apf','apa'].includes(su)) return `<span class="pill pill-blue">${s}</span>`;
+  return `<span class="pill pill-gray">${s}</span>`;
+}
+
+function fmtDate(v) {
+  if (!v) return '—';
+  try {
+    const d = new Date(v);
+    if (isNaN(d)) return v;
+    return d.toLocaleDateString('en-IN', { day:'2-digit', month:'short', year:'numeric' });
+  } catch { return v; }
+}
+
+function makePieChart(id, labels, data, colors) {
+  const ctx = document.getElementById(id);
+  if (!ctx) return;
+  if (charts[id]) charts[id].destroy();
+  charts[id] = new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels,
+      datasets: [{ data, backgroundColor: colors || PALETTE, borderWidth: 0, hoverOffset: 6 }]
+    },
+    options: {
+      responsive: true,
+      plugins: {
+        legend: { position: 'bottom', labels: { color: '#7d8590', font: { size: 11 }, padding: 12 } },
+        tooltip: { callbacks: { label: c => ` ${c.label}: ${c.parsed}` } }
+      },
+      cutout: '62%'
+    }
+  });
+}
+
+function makeBarChart(id, labels, datasets, horizontal=false) {
+  const ctx = document.getElementById(id);
+  if (!ctx) return;
+  if (charts[id]) charts[id].destroy();
+  charts[id] = new Chart(ctx, {
+    type: 'bar',
+    data: { labels, datasets },
+    options: {
+      indexAxis: horizontal ? 'y' : 'x',
+      responsive: true,
+      plugins: {
+        legend: { display: datasets.length > 1, labels: { color: '#7d8590', font: { size: 11 } } },
+        tooltip: { callbacks: { label: c => ` ${c.dataset.label||''}: ${c.parsed[horizontal?'x':'y']}` } }
+      },
+      scales: {
+        x: { ticks: { color: '#7d8590', font: { size: 11 } }, grid: { color: 'rgba(48,54,61,0.5)' }, border: { display: false } },
+        y: { ticks: { color: '#7d8590', font: { size: 11 } }, grid: { color: 'rgba(48,54,61,0.5)' }, border: { display: false } }
+      }
+    }
+  });
+}
+
+// ════════════════════════════════════════════
+// FILE UPLOAD
+// ════════════════════════════════════════════
+const dropZone = document.getElementById('drop-zone');
+const fileInput = document.getElementById('file-input');
+
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragging'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragging'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropZone.classList.remove('dragging');
+  const f = e.dataTransfer.files[0];
+  if (f) processFile(f);
+});
+fileInput.addEventListener('change', e => { if (e.target.files[0]) processFile(e.target.files[0]); });
+
+function processFile(file) {
+  document.getElementById('loading-bar').style.display = 'block';
+  document.getElementById('topbar-filename').textContent = file.name;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const wb = XLSX.read(e.target.result, { type: 'array', cellDates: true });
+      buildDashboard(wb, file.name);
+    } catch(err) {
+      alert('Error reading file: ' + err.message);
+      document.getElementById('loading-bar').style.display = 'none';
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function resetDashboard() {
+  document.getElementById('upload-screen').style.display = 'flex';
+  document.getElementById('dashboard-screen').style.display = 'none';
+  fileInput.value = '';
+  Object.values(charts).forEach(c => c.destroy());
+  charts = {};
+}
+
+// ════════════════════════════════════════════
+// BUILD DASHBOARD
+// ════════════════════════════════════════════
+function buildDashboard(wb, filename) {
+  document.getElementById('loading-bar').style.display = 'none';
+  document.getElementById('upload-screen').style.display = 'none';
+  document.getElementById('dashboard-screen').style.display = 'block';
+  document.getElementById('topbar-date').textContent = new Date().toLocaleDateString('en-IN', { day:'2-digit', month:'short', year:'numeric' });
+
+  // Parse sheets
+  const sheets = {};
+  wb.SheetNames.forEach(n => {
+    sheets[n] = XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, defval: '', raw: false });
+  });
+
+  // Find main branch sheet (largest data sheet or one with 'S No' header)
+  const mainSheetName = wb.SheetNames.find(n => {
+    const rows = sheets[n];
+    return rows && rows[0] && rows[0].some(c => String(c).toLowerCase().includes('division'));
+  }) || wb.SheetNames[1];
+
+  const mainRows = sheets[mainSheetName] || [];
+  const headerRow = mainRows[0] || [];
+
+  // Parse active branches
+  function col(name) {
+    const aliases = {
+      'sno': ['s no','sno','#'],
+      'formab': ['form a & b','form a&b'],
+      'division': ['division'],
+      'state': ['state'],
+      'region': ['region'],
+      'opened': ['date of opening'],
+      'code': ['code'],
+      'ramco': ['ramco code'],
+      'type': ['type'],
+      'sce_status': ['status'],
+      'tl_status': ['status.1','status 1'],
+      'clrarc_status': ['status.2','status 2'],
+      'clralic_status': ['status.3','status 3'],
+      'address': ['location address'],
+      'contact': ['contact persons'],
+    };
+    const idx = headerRow.findIndex(h => String(h).trim().toLowerCase() === name.toLowerCase());
+    return idx;
+  }
+
+  allBranches = mainRows.slice(1).filter(r => r.some(c => c !== '')).map((r, i) => ({
+    sno: r[0] || i+1,
+    formab: r[1],
+    division: r[2],
+    state: r[3],
+    region: r[4],
+    opened: r[5],
+    code: r[6],
+    ramco: r[7],
+    type: r[8],
+    reg: r[9],
+    sce_app: r[10],
+    sce_status: r[11],
+    sce_validity: r[12],
+    tl: r[14],
+    tl_app: r[15],
+    tl_status: r[16],
+    tl_validity: r[17],
+    clrarc: r[19],
+    clrarc_app: r[20],
+    clrarc_liable: r[21],
+    clrarc_status: r[22],
+    clralic: r[25],
+    clralic_app: r[26],
+    clralic_status: r[27],
+    address: r[30],
+    contact: r[31],
+  }));
+
+  // Parse other sheets
+  const summaryRows = sheets[wb.SheetNames[0]] || [];
+  const closedKey = wb.SheetNames.find(n => n.toLowerCase().includes('closed'));
+  const closedRows = closedKey ? (sheets[closedKey] || []).slice(1).filter(r => r.some(c=>c!='')) : [];
+  const shiftedKey = wb.SheetNames.find(n => n.toLowerCase().includes('shift'));
+  const shiftedRows = shiftedKey ? (sheets[shiftedKey] || []).slice(1).filter(r => r.some(c=>c!='')) : [];
+  const newKey = wb.SheetNames.find(n => n.toLowerCase().includes('new') || n.toLowerCase().includes('proposed'));
+  const newRows = newKey ? (sheets[newKey] || []).slice(1).filter(r => r.some(c=>c!='')) : [];
+  const virtKey = wb.SheetNames.find(n => n.toLowerCase().includes('virtual') || n.toLowerCase().includes('child'));
+  const virtRows = virtKey ? (sheets[virtKey] || []).slice(1).filter(r => r.some(c=>c!='')) : [];
+
+  // ── Build all sections ──
+  buildOverview(allBranches, closedRows, shiftedRows, newRows, summaryRows);
+  buildBranchTable(allBranches);
+  buildCompliance(allBranches, summaryRows);
+  buildChanges(newRows, shiftedRows, closedRows);
+  buildVirtual(virtRows);
+}
+
+// ════════════════════════════════════════════
+// TAB 0: OVERVIEW
+// ════════════════════════════════════════════
+function buildOverview(branches, closedRows, shiftedRows, newRows, summaryRows) {
+  const total = branches.length;
+  const owned = branches.filter(b => String(b.type).toLowerCase().includes('owned')).length;
+  const clientSite = branches.filter(b => String(b.type).toLowerCase().includes('client')).length;
+  const hybrid = branches.filter(b => String(b.type).toLowerCase().includes('hybrid')).length;
+  const regions = [...new Set(branches.map(b => b.region).filter(Boolean))].length;
+
+  // KPIs
+  const kpis = [
+    { val: total, label: 'Total Active Branches', sub: 'Live count', color: COLORS.green },
+    { val: owned, label: 'Owned Branches', sub: `${((owned/total)*100).toFixed(0)}% of total`, color: COLORS.blue },
+    { val: clientSite, label: 'Client Site', sub: 'Implant operations', color: COLORS.purple },
+    { val: hybrid, label: 'Hybrid Branches', sub: 'Mixed model', color: COLORS.orange },
+    { val: closedRows.length, label: 'Closed This Period', sub: 'Historical closures', color: COLORS.red },
+    { val: shiftedRows.length, label: 'Shifted', sub: 'Location changes', color: COLORS.yellow },
+    { val: newRows.length, label: 'New Proposed', sub: 'Pipeline', color: COLORS.teal },
+    { val: regions, label: 'Active Regions', sub: 'Geographic spread', color: COLORS.cyan },
+  ];
+
+  document.getElementById('kpi-strip').innerHTML = kpis.map(k => `
+    <div class="kpi" style="--kpi-color:${k.color}">
+      <div class="kpi-val" style="color:${k.color}">${k.val}</div>
+      <div class="kpi-label">${k.label}</div>
+      <div class="kpi-sub">${k.sub}</div>
+    </div>`).join('');
+
+  // Division chart
+  const divCounts = count(branches, 'division');
+  makePieChart('chart-division', Object.keys(divCounts), Object.values(divCounts));
+
+  // Type chart
+  const typeCounts = count(branches, 'type');
+  makePieChart('chart-type', Object.keys(typeCounts), Object.values(typeCounts),
+    [COLORS.blue, COLORS.purple, COLORS.orange, COLORS.teal, COLORS.green]);
+
+  // Region chart
+  const regCounts = count(branches, 'region');
+  makePieChart('chart-region', Object.keys(regCounts), Object.values(regCounts));
+
+  // States bar
+  const stateCounts = count(branches, 'state');
+  const sorted = Object.entries(stateCounts).sort((a,b)=>b[1]-a[1]).slice(0,12);
+  makeBarChart('chart-states', sorted.map(x=>x[0]), [{
+    label: 'Branches',
+    data: sorted.map(x=>x[1]),
+    backgroundColor: COLORS.blue + 'cc',
+    borderRadius: 4
+  }], true);
+
+  // Lifecycle doughnut
+  const lifeCounts = { Active: total, Closed: closedRows.length, Shifted: shiftedRows.length, Proposed: newRows.length };
+  makePieChart('chart-lifecycle', Object.keys(lifeCounts), Object.values(lifeCounts),
+    [COLORS.green, COLORS.red, COLORS.yellow, COLORS.teal]);
+
+  // Closures by reason
+  const reasons = {};
+  closedRows.forEach(r => {
+    const reason = String(r[1]).trim() || 'Unknown';
+    reasons[reason] = (reasons[reason]||0) + 1;
+  });
+  makePieChart('chart-closures', Object.keys(reasons), Object.values(reasons),
+    [COLORS.red, COLORS.yellow, COLORS.orange, COLORS.purple]);
+
+  // Compliance summary
+  const sceAvail = branches.filter(b => String(b.sce_status).toLowerCase() === 'available').length;
+  const tlAvail = branches.filter(b => String(b.tl_status).toLowerCase() === 'available').length;
+  const clrarcAvail = branches.filter(b => String(b.clrarc_status).toLowerCase() === 'available').length;
+
+  document.getElementById('compliance-summary').innerHTML = [
+    { name: 'S&CE Registration', avail: sceAvail, total: total, color: COLORS.green },
+    { name: 'Trade License (TL)', avail: tlAvail, total: total, color: COLORS.blue },
+    { name: 'CLRA – RC', avail: clrarcAvail, total: total, color: COLORS.purple },
+  ].map(c => {
+    const pct = total ? ((c.avail/c.total)*100).toFixed(0) : 0;
+    return `<div class="compliance-row">
+      <div class="comp-name">${c.name}</div>
+      <div class="comp-bar"><div class="comp-fill" style="width:${pct}%;background:${c.color}"></div></div>
+      <div class="comp-pct" style="color:${c.color}">${pct}%</div>
+      <div class="comp-counts">${c.avail}/${c.total}</div>
+    </div>`;
+  }).join('');
+}
+
+// ════════════════════════════════════════════
+// TAB 1: BRANCH TABLE
+// ════════════════════════════════════════════
+function buildBranchTable(branches) {
+  // Populate filters
+  const divs = [...new Set(branches.map(b=>b.division).filter(Boolean))].sort();
+  const regs = [...new Set(branches.map(b=>b.region).filter(Boolean))].sort();
+  const types = [...new Set(branches.map(b=>b.type).filter(Boolean))].sort();
+
+  const divSel = document.getElementById('branch-division');
+  const regSel = document.getElementById('branch-region');
+  const typeSel = document.getElementById('branch-type');
+  divs.forEach(d => { const o=document.createElement('option'); o.value=d; o.textContent=d; divSel.appendChild(o); });
+  regs.forEach(r => { const o=document.createElement('option'); o.value=r; o.textContent=r; regSel.appendChild(o); });
+  types.forEach(t => { const o=document.createElement('option'); o.value=t; o.textContent=t; typeSel.appendChild(o); });
+
+  allBranchesFiltered = [...branches];
+  renderBranchTable(branches);
+}
+
+function filterBranchTable() {
+  const q = document.getElementById('branch-search').value.toLowerCase();
+  const div = document.getElementById('branch-division').value;
+  const reg = document.getElementById('branch-region').value;
+  const typ = document.getElementById('branch-type').value;
+  const filtered = allBranches.filter(b => {
+    const text = [b.code,b.ramco,b.division,b.state,b.region,b.type,b.address].join(' ').toLowerCase();
+    return (!q || text.includes(q))
+      && (!div || b.division === div)
+      && (!reg || b.region === reg)
+      && (!typ || b.type === typ);
+  });
+  renderBranchTable(filtered);
+}
+
+function renderBranchTable(rows) {
+  document.getElementById('branch-count-badge').textContent = `${rows.length} records`;
+  document.getElementById('branch-tbody').innerHTML = rows.map(b => `
+    <tr>
+      <td style="color:var(--muted)">${b.sno||'—'}</td>
+      <td><span style="font-family:'JetBrains Mono',monospace;font-size:0.75rem;color:var(--accent2)">${b.code||'—'}</span></td>
+      <td style="font-size:0.72rem;color:var(--muted);max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${b.ramco||'—'}</td>
+      <td>${b.division ? `<span class="pill pill-blue">${b.division}</span>` : '—'}</td>
+      <td>${b.state||'—'}</td>
+      <td>${b.region||'—'}</td>
+      <td>${b.type||'—'}</td>
+      <td>${b.formab ? `<span class="pill pill-green">✓</span>` : `<span class="pill pill-gray">—</span>`}</td>
+      <td>${statusPill(b.sce_status)}</td>
+      <td>${statusPill(b.tl_status)}</td>
+      <td>${statusPill(b.clrarc_status)}</td>
+      <td>${statusPill(b.clralic_status)}</td>
+      <td style="font-size:0.72rem;color:var(--muted)">${fmtDate(b.opened)}</td>
+    </tr>`).join('');
+}
+
+// ════════════════════════════════════════════
+// TAB 2: COMPLIANCE
+// ════════════════════════════════════════════
+function buildCompliance(branches, summaryRows) {
+  // KPIs from summary sheet
+  // Row 8 = Live Count row
+  const liveRow = summaryRows.find(r => String(r[1]).trim() === 'Live Count');
+  const total = branches.length;
+  const sceNtr = branches.filter(b => String(b.sce_status).trim().toUpperCase() === 'NTR').length;
+  const tlPending = branches.filter(b => ['NTR','NTF','APR','APF'].includes(String(b.tl_status).trim().toUpperCase())).length;
+  const clrarcPending = branches.filter(b => ['NTF','APF'].includes(String(b.clrarc_status).trim().toUpperCase())).length;
+
+  document.getElementById('compliance-kpis').innerHTML = [
+    { val: branches.filter(b=>String(b.sce_status).toLowerCase()==='available').length, label: 'S&CE Available', color: COLORS.green },
+    { val: sceNtr, label: 'S&CE Need Renewal', color: COLORS.yellow },
+    { val: branches.filter(b=>String(b.tl_status).toLowerCase()==='available').length, label: 'TL Available', color: COLORS.blue },
+    { val: tlPending, label: 'TL Pending Action', color: COLORS.red },
+    { val: branches.filter(b=>String(b.clrarc_status).toLowerCase()==='available').length, label: 'CLRA-RC Available', color: COLORS.purple },
+    { val: clrarcPending, label: 'CLRA-RC Action Needed', color: COLORS.orange },
+  ].map(k => `<div class="kpi" style="--kpi-color:${k.color}">
+    <div class="kpi-val" style="color:${k.color}">${k.val}</div>
+    <div class="kpi-label">${k.label}</div>
+  </div>`).join('');
+
+  // Charts
+  const sceStatus = countField(branches, 'sce_status');
+  makePieChart('chart-sce', Object.keys(sceStatus), Object.values(sceStatus),
+    [COLORS.green, COLORS.yellow, COLORS.gray, COLORS.blue, COLORS.red]);
+
+  const tlStatus = countField(branches, 'tl_status');
+  makePieChart('chart-tl', Object.keys(tlStatus), Object.values(tlStatus));
+
+  const rcStatus = countField(branches, 'clrarc_status');
+  makePieChart('chart-clra-rc', Object.keys(rcStatus), Object.values(rcStatus));
+
+  const licStatus = countField(branches, 'clralic_status');
+  makePieChart('chart-clra-lic', Object.keys(licStatus), Object.values(licStatus));
+
+  // Scorecard from Summary
+  const acts = [
+    { name: 'S&CE Registration', row: 13 },
+    { name: 'Factory Registration', row: 14 },
+    { name: 'CLRA – Licence', row: 15 },
+    { name: 'CLRA – RC', row: 16 },
+    { name: 'Trade Licence', row: 17 },
+  ];
+
+  const scorecardHTML = acts.map(a => {
+    const r = summaryRows[a.row] || [];
+    const overall = r[3] || '—';
+    const app = r[4] || '—';
+    const na = r[5] || '—';
+    const avail = r[6] || '—';
+    const pending = r[13] || '—';
+    const pct = parseFloat(r[14]);
+    const pctStr = isNaN(pct) ? '—' : (pct*100).toFixed(1)+'%';
+    const bar = isNaN(pct) ? 0 : pct * 100;
+    const color = bar >= 95 ? COLORS.green : bar >= 80 ? COLORS.yellow : COLORS.red;
+    return `<div class="compliance-row">
+      <div class="comp-name">${a.name}</div>
+      <div style="font-size:0.72rem;color:var(--muted);min-width:60px">Overall: ${overall}</div>
+      <div class="comp-bar" style="flex:1"><div class="comp-fill" style="width:${bar}%;background:${color}"></div></div>
+      <div class="comp-pct" style="color:${color}">${pctStr}</div>
+      <div style="font-size:0.7rem;color:var(--muted);min-width:120px;text-align:right">Avail: ${avail} | Pending: ${pending}</div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('compliance-scorecard').innerHTML = scorecardHTML || '<p style="color:var(--muted);font-size:0.85rem">Summary data not found in sheet.</p>';
+}
+
+// ════════════════════════════════════════════
+// TAB 3: CHANGES
+// ════════════════════════════════════════════
+function buildChanges(newRows, shiftedRows, closedRows) {
+  // New Proposed
+  document.getElementById('new-proposed-content').innerHTML = newRows.length === 0
+    ? '<p style="color:var(--muted);font-size:0.85rem">No new proposed branches found.</p>'
+    : `<div class="table-wrap"><table class="data-table">
+        <thead><tr><th>#</th><th>Code</th><th>Division</th><th>State</th><th>Region</th><th>Type</th></tr></thead>
+        <tbody>${newRows.map((r,i) => `<tr>
+          <td style="color:var(--muted)">${i+1}</td>
+          <td><span style="font-family:'JetBrains Mono',monospace;font-size:0.72rem;color:var(--teal)">${r[6]||'—'}</span></td>
+          <td>${r[2]||'—'}</td><td>${r[3]||'—'}</td><td>${r[4]||'—'}</td>
+          <td><span class="pill pill-blue">${r[8]||'—'}</span></td>
+        </tr>`).join('')}</tbody>
+      </table></div>`;
+
+  // Shifted
+  document.getElementById('shifted-content').innerHTML = shiftedRows.length === 0
+    ? '<p style="color:var(--muted);font-size:0.85rem">No shifted branches found.</p>'
+    : `<div class="table-wrap"><table class="data-table">
+        <thead><tr><th>WEF</th><th>New Code</th><th>Division</th><th>State</th></tr></thead>
+        <tbody>${shiftedRows.map(r => `<tr>
+          <td style="font-size:0.72rem;color:var(--muted)">${fmtDate(r[2])}</td>
+          <td><span style="font-family:'JetBrains Mono',monospace;font-size:0.72rem;color:var(--accent2)">${r[6]||r[8]||'—'}</span></td>
+          <td>${r[4]||'—'}</td><td>${r[5]||'—'}</td>
+        </tr>`).join('')}</tbody>
+      </table></div>`;
+
+  // Closure charts
+  const reasons = {}, divs = {};
+  closedRows.forEach(r => {
+    const reason = String(r[1]).trim() || 'Unknown';
+    const div = String(r[4]).trim() || 'Unknown';
+    reasons[reason] = (reasons[reason]||0) + 1;
+    divs[div] = (divs[div]||0) + 1;
+  });
+
+  makePieChart('chart-close-reason', Object.keys(reasons), Object.values(reasons),
+    [COLORS.red, COLORS.yellow, COLORS.orange]);
+  makePieChart('chart-close-div', Object.keys(divs), Object.values(divs));
+
+  // Closed table
+  document.getElementById('closed-tbody').innerHTML = closedRows.map(r => `<tr>
+    <td>${r[1] ? `<span class="pill ${r[1]==='BC'?'pill-red':'pill-yellow'}">${r[1]}</span>` : '—'}</td>
+    <td style="font-size:0.72rem;color:var(--muted)">${fmtDate(r[2])}</td>
+    <td>${r[4] ? `<span class="pill pill-blue">${r[4]}</span>` : '—'}</td>
+    <td>${r[5]||'—'}</td>
+    <td>${r[6]||'—'}</td>
+    <td style="font-family:'JetBrains Mono',monospace;font-size:0.72rem;color:var(--muted)">${r[9]||'—'}</td>
+    <td style="font-size:0.72rem;color:var(--muted)">${fmtDate(r[7])}</td>
+  </tr>`).join('');
+}
+
+// ════════════════════════════════════════════
+// TAB 4: VIRTUAL & CHILD
+// ════════════════════════════════════════════
+function buildVirtual(virtRows) {
+  const categories = {};
+  virtRows.forEach(r => {
+    const cat = String(r[2]).trim() || 'Unknown';
+    const cat2 = cat.toLowerCase().includes('child') ? 'Child Branch'
+      : cat.toLowerCase().includes('virtual') ? 'Virtual Code'
+      : cat.toLowerCase().includes('closed') ? 'Closed'
+      : cat.toLowerCase().includes('shifted') ? 'Shifted'
+      : cat.toLowerCase().includes('changed') ? 'Code Changed'
+      : 'Other';
+    categories[cat2] = (categories[cat2]||0) + 1;
+  });
+
+  makePieChart('chart-virtual', Object.keys(categories), Object.values(categories));
+
+  const totalRecords = virtRows.reduce((s,r) => s + (parseFloat(r[1])||0), 0);
+  document.getElementById('virtual-stats').innerHTML = `
+    <div style="margin-bottom:1rem">
+      ${Object.entries(categories).map(([k,v]) => `
+        <div class="prog-row">
+          <div class="prog-label">${k}</div>
+          <div class="prog-bar"><div class="prog-fill" style="width:${(v/virtRows.length*100).toFixed(0)}%;background:${PALETTE[Object.keys(categories).indexOf(k)]}"></div></div>
+          <div class="prog-val">${v}</div>
+        </div>`).join('')}
+    </div>
+    <div style="margin-top:1rem;padding:1rem;background:var(--surface2);border-radius:8px;border:1px solid var(--border)">
+      <div class="kpi-val" style="color:var(--accent);font-size:2rem">${virtRows.length}</div>
+      <div class="kpi-label">Total Code Entries</div>
+      <div class="kpi-sub" style="margin-top:6px">${totalRecords.toFixed(0)} total mapped records</div>
+    </div>`;
+
+  document.getElementById('virtual-tbody').innerHTML = virtRows.map(r => {
+    const cat = String(r[2]).trim();
+    const isClosed = cat.toLowerCase().includes('closed');
+    const isChild = cat.toLowerCase().includes('child');
+    const isVirtual = cat.toLowerCase().includes('virtual');
+    const pillClass = isClosed ? 'pill-red' : isChild ? 'pill-blue' : isVirtual ? 'pill-purple' : 'pill-gray';
+    return `<tr>
+      <td><span style="font-family:'JetBrains Mono',monospace;font-size:0.75rem;color:var(--accent2)">${r[0]||'—'}</span></td>
+      <td style="text-align:center">${r[1]||'—'}</td>
+      <td><span class="pill ${pillClass}">${cat||'—'}</span></td>
+      <td style="font-family:'JetBrains Mono',monospace;font-size:0.72rem;color:var(--muted)">${r[3]||'—'}</td>
+      <td style="font-size:0.75rem;color:var(--muted)">${r[4]||'—'}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ════════════════════════════════════════════
+// TAB SWITCHING
+// ════════════════════════════════════════════
+function switchTab(idx) {
+  document.querySelectorAll('.tab').forEach((t,i) => t.classList.toggle('active', i===idx));
+  document.querySelectorAll('.tab-panel').forEach((p,i) => p.classList.toggle('active', i===idx));
+}
+
+// ════════════════════════════════════════════
+// HELPERS
+// ════════════════════════════════════════════
+function count(arr, key) {
+  const m = {};
+  arr.forEach(item => {
+    const v = String(item[key]||'Unknown').trim();
+    if (v && v!=='nan' && v!=='undefined') m[v] = (m[v]||0) + 1;
+  });
+  return m;
+}
+
+function countField(arr, key) {
+  const m = {};
+  arr.forEach(item => {
+    let v = String(item[key]||'').trim();
+    if (!v || v === 'undefined' || v === 'null') v = 'Unknown';
+    m[v] = (m[v]||0) + 1;
+  });
+  delete m['Unknown'];
+  return m;
+}
+</script>
+</body>
+</html>
