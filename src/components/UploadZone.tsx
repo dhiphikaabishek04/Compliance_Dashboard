@@ -103,12 +103,12 @@ export default function UploadZone() {
         transition={{ duration: 0.5, ease: "easeOut" }}
         className="flex flex-col items-center gap-3 mb-12 relative z-10"
       >
-        <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center text-white text-2xl shadow-xl shadow-blue-500/20">
-          🏢
+        <div className="w-16 h-16 rounded-2xl overflow-hidden shadow-xl shadow-blue-500/20 flex items-center justify-center bg-white">
+          <img src="/LOGO.png" alt="Logo" className="w-full h-full object-contain" />
         </div>
         <div className="text-center">
-          <h1 className="text-3xl font-black tracking-tight text-zinc-900">BranchPulse</h1>
-          <p className="text-xs font-bold tracking-widest text-zinc-500 uppercase mt-1">Compliance Intelligence</p>
+          <h1 className="text-3xl font-black tracking-tight text-zinc-900">Compliance Intelligence</h1>
+          <p className="text-xs font-bold tracking-widest text-zinc-500 uppercase mt-1">Dashboard</p>
         </div>
       </motion.div>
 

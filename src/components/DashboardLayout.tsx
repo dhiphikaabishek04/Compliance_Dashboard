@@ -105,10 +105,10 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
       {/* Top Fixed Navigation Bar */}
       <header className="sticky top-0 z-40 flex h-14 items-center justify-between gap-4 border-b border-[#e2e8f0] glass-panel px-6 transition-colors">
         <div className="flex items-center gap-3">
-          <div className="w-7 h-7 rounded-lg bg-blue-600 flex items-center justify-center text-white font-bold text-xs shadow-sm">
-            🏢
+          <div className="w-8 h-8 rounded-lg overflow-hidden flex items-center justify-center bg-white shadow-sm">
+            <img src="/LOGO.png" alt="Logo" className="w-full h-full object-contain" />
           </div>
-          <span className="text-sm font-bold tracking-tight text-zinc-900">BranchPulse</span>
+          <span className="text-sm font-bold tracking-tight text-zinc-900">Compliance Intelligence Dashboard</span>
         </div>
 
         {/* Global Search Bar (for Registry Tab) */}
